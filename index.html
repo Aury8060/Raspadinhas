@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Raspadinhas</title>
+    <style>
+        /* Estilos Gerais da Página */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Painel de Controle (Oculto na impressão) */
+        #controles {
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        #controles h2 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        input {
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .botoes {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: #28a745;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            flex: 1;
+        }
+
+        button.print-btn {
+            background-color: #007bff;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        /* Layout da Cartela (Fiel ao modelo enviado) */
+        #cartela-container {
+            display: none; /* Só aparece quando gerado */
+            background-color: #ffea00; /* Fundo Amarelo */
+            border: 4px solid #000;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 15px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* Borda interna fina */
+        .cartela-inner {
+            border: 1px solid #000;
+            padding: 10px;
+        }
+
+        .header-vermelho, .footer-vermelho {
+            background-color: #d00000;
+            color: white;
+            text-transform: uppercase;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            border: 2px solid #000;
+        }
+
+        .header-vermelho {
+            position: relative;
+            padding: 12px 20px;
+            font-size: 26px;
+            margin-bottom: 15px;
+        }
+
+        .header-valor {
+            color: #ffea00;
+            font-weight: 900;
+            position: absolute;
+            left: 20px;
+        }
+
+        .header-nome {
+            width: 100%;
+            text-align: center;
+            font-size: 28px;
+            letter-spacing: 1px;
+        }
+
+        .grid-numeros {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+        }
+
+        /* O VALOR AGORA FICA BEM VISÍVEL PARA IMPRESSÃO */
+        .numero-item {
+            width: 48px;
+            height: 28px;
+            background-color: #cfcfcf; /* Cinza claro para economizar tinta e destacar o número */
+            border-radius: 50%; /* Formato oval */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #000; /* Texto Preto Visível! */
+            font-size: 13px;
+            font-weight: 900; /* Negrito forte */
+            border: 1px solid #333;
+        }
+
+        .footer-vermelho {
+            justify-content: center;
+            padding: 15px;
+            font-size: 24px;
+            gap: 15px;
+        }
+
+        .premiados-lista {
+            color: #ffea00;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        /* Regras para a Impressão */
+        @media print {
+            @page {
+                size: A4 landscape; /* Modo Paisagem automático */
+                margin: 5mm;
+            }
+            body {
+                background: none;
+                padding: 0;
+            }
+            #controles {
+                display: none !important; /* Esconde menu ao imprimir */
+            }
+            #cartela-container {
+                display: block;
+                width: 100%;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAINEL DE CONTROLE -->
+    <div id="controles">
+        <h2>🔧 Configuração da Raspadinha</h2>
+        <div class="form-row">
+            <div class="form-group" style="flex: 2;">
+                <label>Nome do Estabelecimento / Cliente:</label>
+                <input type="text" id="inputNome" placeholder="" value="">
+            </div>
+            <div class="form-group">
+                <label>Valor (R$):</label>
+                <input type="text" id="inputValor" placeholder="Ex: R$ 1,00" value="R$ 1,00">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Total de Números (Mínimo 100):</label>
+                <input type="number" id="inputQtd" min="100" value="300">
+            </div>
+            <div class="form-group">
+                <label>Quantidade de Prêmios:</label>
+                <input type="number" id="inputPremios" min="1" value="5">
+            </div>
+        </div>
+        <div class="botoes">
+            <button onclick="gerarCartela()">🎲 Gerar Raspadinha</button>
+            <button class="print-btn" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+        </div>
+    </div>
+
+    <!-- CARTELA (Visualização e Impressão) -->
+    <div id="cartela-container">
+        <div class="cartela-inner">
+            <div class="header-vermelho">
+                <div class="header-valor" id="displayValor">R$ 1,00</div>
+                <div class="header-nome" id="displayNome">NICOLE BRINDES</div>
+            </div>
+
+            <div class="grid-numeros" id="gridNumeros">
+                <!-- Os números serão gerados aqui -->
+            </div>
+
+            <div class="footer-vermelho">
+                <div>NUMEROS PREMIADOS</div>
+                <div class="premiados-lista" id="displayPremiados">
+                    <!-- Sorteados aparecem aqui -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function gerarCartela() {
+            const nome = document.getElementById('inputNome').value;
+            const valor = document.getElementById('inputValor').value;
+            const qtdNumeros = parseInt(document.getElementById('inputQtd').value);
+            const qtdPremios = parseInt(document.getElementById('inputPremios').value);
+
+            if (qtdNumeros < 100) {
+                alert("A quantidade mínima recomendada de números é 100.");
+                return;
+            }
+            if (qtdPremios >= qtdNumeros) {
+                alert("A quantidade de prêmios não pode ser maior que o total de números.");
+                return;
+            }
+
+            // 1. Atualiza cabeçalho
+            document.getElementById('displayNome').innerText = nome.toUpperCase();
+            document.getElementById('displayValor').innerText = valor;
+
+            // 2. Gera o array de números de 1 até N
+            let numeros = [];
+            for (let i = 1; i <= qtdNumeros; i++) {
+                numeros.push(i);
+            }
+
+            // 3. Embaralha de forma completamente aleatória (Algoritmo Fisher-Yates)
+            for (let i = numeros.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [numeros[i], numeros[j]] = [numeros[j], numeros[i]];
+            }
+
+            // 4. Seleciona os premiados (os primeiros X do array embaralhado) e ordena para exibir
+            let numerosPremiados = numeros.slice(0, qtdPremios);
+            numerosPremiados.sort((a, b) => a - b);
+
+            // 5. Renderiza a tabela (com os números VISÍVEIS)
+            const grid = document.getElementById('gridNumeros');
+            grid.innerHTML = '';
+
+            numeros.forEach(numero => {
+                const div = document.createElement('div');
+                div.className = 'numero-item';
+                div.innerText = numero; // <- AQUI GARANTE QUE O NÚMERO ESTEJA ESCRITO E VISÍVEL
+                grid.appendChild(div);
+            });
+
+            // 6. Atualiza rodapé com os premiados
+            document.getElementById('displayPremiados').innerText = numerosPremiados.join(' | ');
+
+            // Exibe a cartela escondida
+            document.getElementById('cartela-container').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
