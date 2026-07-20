@@ -34,6 +34,7 @@
             display: flex;
             gap: 15px;
             margin-bottom: 15px;
+            align-items: center;
         }
 
         .form-group {
@@ -49,12 +50,31 @@
             font-size: 14px;
         }
 
-        input {
+        input[type="text"], input[type="number"] {
             padding: 10px;
             box-sizing: border-box;
             border: 1px solid #ccc;
             border-radius: 4px;
             font-size: 14px;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        .radio-group label {
+            margin-bottom: 0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: normal;
         }
 
         .botoes {
@@ -83,7 +103,7 @@
             opacity: 0.9;
         }
 
-        /* Layout da Cartela (Fiel ao modelo enviado) */
+        /* Layout da Cartela */
         #cartela-container {
             display: none; /* Só aparece quando gerado */
             background-color: #ffea00; /* Fundo Amarelo */
@@ -95,7 +115,6 @@
             position: relative;
         }
 
-        /* Borda interna fina */
         .cartela-inner {
             border: 1px solid #000;
             padding: 10px;
@@ -143,19 +162,30 @@
             border-bottom: 1px solid #000;
         }
 
-        /* O VALOR AGORA FICA BEM VISÍVEL PARA IMPRESSÃO */
+        /* ESTILOS BASE DAS BOLINHAS */
         .numero-item {
             width: 48px;
             height: 28px;
-            background-color: #cfcfcf; /* Cinza claro para economizar tinta e destacar o número */
             border-radius: 50%; /* Formato oval */
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #000; /* Texto Preto Visível! */
             font-size: 13px;
             font-weight: 900; /* Negrito forte */
             border: 1px solid #333;
+            transition: all 0.3s ease; /* Efeito suave ao alternar */
+        }
+
+        /* ESTILO: NÚMEROS VISÍVEIS */
+        .numero-item.visivel {
+            background-color: #cfcfcf; /* Cinza claro */
+            color: #000; /* Preto visível */
+        }
+
+        /* ESTILO: NÚMEROS COBERTOS */
+        .numero-item.coberto {
+            background-color: #555; /* Cinza escuro */
+            color: transparent; /* Oculta o texto */
         }
 
         .footer-vermelho {
@@ -197,16 +227,18 @@
     <!-- PAINEL DE CONTROLE -->
     <div id="controles">
         <h2>🔧 Configuração da Raspadinha</h2>
+        
         <div class="form-row">
             <div class="form-group" style="flex: 2;">
                 <label>Nome do Estabelecimento / Cliente:</label>
-                <input type="text" id="inputNome" placeholder="" value="">
+                <input type="text" id="inputNome" placeholder="Ex: NICOLE BRINDES" value="NICOLE BRINDES">
             </div>
             <div class="form-group">
                 <label>Valor (R$):</label>
                 <input type="text" id="inputValor" placeholder="Ex: R$ 1,00" value="R$ 1,00">
             </div>
         </div>
+
         <div class="form-row">
             <div class="form-group">
                 <label>Total de Números (Mínimo 100):</label>
@@ -217,8 +249,24 @@
                 <input type="number" id="inputPremios" min="1" value="5">
             </div>
         </div>
+
+        <!-- OPÇÃO DE VISIBILIDADE DINÂMICA -->
+        <div class="form-group">
+            <label>Estilo de Impressão das Bolinhas (Alterna na hora):</label>
+            <div class="radio-group">
+                <label>
+                    <input type="radio" name="visibilidade" value="visivel" onchange="alternarVisibilidade()" checked> 
+                    <strong>Números Visíveis</strong> (Para cobrir com tinta acrílica)
+                </label>
+                <label>
+                    <input type="radio" name="visibilidade" value="coberto" onchange="alternarVisibilidade()"> 
+                    <strong>Números Cobertos</strong> (Simula raspadinha preta)
+                </label>
+            </div>
+        </div>
+
         <div class="botoes">
-            <button onclick="gerarCartela()">🎲 Gerar Raspadinha</button>
+            <button onclick="gerarCartela()">🎲 Gerar Raspadinha (Sorteia novos números)</button>
             <button class="print-btn" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
         </div>
     </div>
@@ -250,6 +298,7 @@
             const valor = document.getElementById('inputValor').value;
             const qtdNumeros = parseInt(document.getElementById('inputQtd').value);
             const qtdPremios = parseInt(document.getElementById('inputPremios').value);
+            const estiloVisibilidade = document.querySelector('input[name="visibilidade"]:checked').value;
 
             if (qtdNumeros < 100) {
                 alert("A quantidade mínima recomendada de números é 100.");
@@ -264,38 +313,51 @@
             document.getElementById('displayNome').innerText = nome.toUpperCase();
             document.getElementById('displayValor').innerText = valor;
 
-            // 2. Gera o array de números de 1 até N
+            // 2. Gera o array de números
             let numeros = [];
             for (let i = 1; i <= qtdNumeros; i++) {
                 numeros.push(i);
             }
 
-            // 3. Embaralha de forma completamente aleatória (Algoritmo Fisher-Yates)
+            // 3. Embaralha
             for (let i = numeros.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [numeros[i], numeros[j]] = [numeros[j], numeros[i]];
             }
 
-            // 4. Seleciona os premiados (os primeiros X do array embaralhado) e ordena para exibir
+            // 4. Seleciona premiados
             let numerosPremiados = numeros.slice(0, qtdPremios);
             numerosPremiados.sort((a, b) => a - b);
 
-            // 5. Renderiza a tabela (com os números VISÍVEIS)
+            // 5. Renderiza a tabela aplicando o estilo escolhido
             const grid = document.getElementById('gridNumeros');
             grid.innerHTML = '';
 
             numeros.forEach(numero => {
                 const div = document.createElement('div');
-                div.className = 'numero-item';
-                div.innerText = numero; // <- AQUI GARANTE QUE O NÚMERO ESTEJA ESCRITO E VISÍVEL
+                div.className = `numero-item ${estiloVisibilidade}`;
+                div.innerText = numero; 
                 grid.appendChild(div);
             });
 
-            // 6. Atualiza rodapé com os premiados
+            // 6. Atualiza rodapé
             document.getElementById('displayPremiados').innerText = numerosPremiados.join(' | ');
 
-            // Exibe a cartela escondida
+            // Exibe a cartela
             document.getElementById('cartela-container').style.display = 'block';
+        }
+
+        // Função para alternar a visibilidade sem precisar gerar novos números
+        function alternarVisibilidade() {
+            const estiloSelecionado = document.querySelector('input[name="visibilidade"]:checked').value;
+            const bolinhas = document.querySelectorAll('.numero-item');
+
+            bolinhas.forEach(bolinha => {
+                // Remove as classes antigas para limpar o estado
+                bolinha.classList.remove('visivel', 'coberto');
+                // Adiciona a classe referente à opção selecionada no rádio
+                bolinha.classList.add(estiloSelecionado);
+            });
         }
     </script>
 </body>
